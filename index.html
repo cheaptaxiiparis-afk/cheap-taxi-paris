@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cheap Taxi Paris</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Top Corner Navigation Buttons -->
+<div class="top-nav-buttons">
+    <a href="#" class="nav-btn" onclick="openContactModal()">Contact</a>
+    <a href="#" class="nav-btn" onclick="openFaqModal()">FAQs</a>
+    <a href="#feedback" class="nav-btn">Feedback</a>
+</div>
+
+<!-- Floating Right-Side International Digital Clock Widget -->
+<div class="world-clock-sidebar">
+    <h2>World Clocks</h2>
+    <input type="text" id="countrySearch" placeholder="Type any country (e.g. Japan)..." oninput="filterWorldClocks()">
+    <div class="clock-grid" id="clockGrid">
+        <!-- Clocks will be dynamically populated by JavaScript -->
+    </div>
+</div>
+
+<div class="booking-card">
+
+	<div style="text-align: center; margin-bottom: 15px;">
+        <img src="image/Logo.jpeg" alt="Cheap Taxi Paris Logo" style="max-width:280px; height: 80px;">
+    </div>
+
+    <!-- Booking Form wrapped for Formspree Email Notifications -->
+    <form action="https://formspree.io/f/xzdnyael" method="POST" onsubmit="handleBooking(event)">
+        
+        <!-- Row 1: Customer Details -->
+        <div class="row">
+            <input type="text" id="custName" name="Full Name" placeholder="Full Name" required>
+            <input type="number" id="number" name="Phone Number" placeholder="Phone Number" required>
+        </div>
+
+        <div class="row">
+            <input type="email" id="custEmail" name="Email Address" placeholder="Email Address" class="full-width-input" required>
+        </div>
+
+        <!-- Row 2: Trip & Timing -->
+        <div class="row">
+            <div class="trip-toggle">
+                <label><input type="radio" name="Trip Type" value="One-Way" checked onchange="calculatePrice()"> One-Way</label>
+                <label><input type="radio" name="Trip Type" value="Return" onchange="calculatePrice()"> Return</label>
+            </div>
+            <div class="timing-selector">
+                <label><input type="radio" name="Timing" value="Now" checked onclick="toggleDateTime(false); calculatePrice();"> Now</label>
+                <label><input type="radio" name="Timing" value="Later" onclick="toggleDateTime(true)"> Later</label>
+            </div>
+        </div>
+
+        <div id="dateTimeContainer" style="display: none; margin-bottom: 15px;">
+            <div class="row">
+                <input type="date" id="bookDate" name="Date">
+                <input type="time" id="bookTime" name="Time" onchange="calculatePrice()">
+            </div>
+        </div>
+
+        <!-- Row 3: Locations & Passengers -->
+        <div class="row">
+            <select id="pickup" name="Pickup Location" onchange="calculatePrice()" required>
+                <option value="" disabled selected>Pickup</option>
+                <option value="CDG Airport">Charles de Gaulle Airport (CDG)</option>
+                <option value="Orly Airport">Paris-Orly Airport (ORY)</option>
+                <option value="Paris-Beauvais Airport">Paris-Beauvais Airport (BVA)</option>
+            </select>
+            <select id="dropoff" name="Dropoff Location" onchange="calculatePrice()" required>
+                <option value="" disabled selected>Drop-off</option>
+                <option value="Eiffel Tower">Eiffel Tower</option>
+                <option value="Louvre Museum">Louvre Museum</option>
+                <option value="Arc de Triomphe">Arc de Triomphe</option>
+                <option value="Notre-Dame Cathedral">Notre-Dame Cathedral</option>
+                <option value="Musée d'Orsay">Musée d'Orsay</option>
+                <option value="Disneyland Park">Disneyland Park</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <select id="passengers" name="Passengers" onchange="calculatePrice()" required>
+                <option value="" disabled selected>Passengers</option>
+                <script>
+                    for (let i = 1; i <= 20; i++) {
+                        document.write('<option value="' + i + '">' + i + '</option>');
+                    }
+                </script>
+            </select>
+        </div>
+
+        <!-- Row 4: Comments & Red Notice -->
+        <div class="comments-container">
+            <input type="text" id="bookingComments" name="Comments" placeholder="Comments" class="full-width-input">
+            <span class="red-notice">children’s ages or number of luggage</span>
+        </div>
+
+        <div class="price-box">
+            <div><span>Distance:</span> <strong id="dist">0 km</strong></div>
+            <div><span>Price:</span> <strong id="price">€0.00</strong></div>
+        </div>
+
+        <!-- Hidden inputs to send distance and price via email too -->
+        <input type="hidden" id="hiddenDist" name="Total Distance" value="0 km">
+        <input type="hidden" id="hiddenPrice" name="Total Price" value="€0.00">
+
+        <!-- Night Time Surcharge Popup / Banner Notice -->
+        <div id="nightNotice" style="display: none; background-color: #fff5f5; border: 1px solid #dc3545; color: #dc3545; padding: 12px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: center; margin-bottom: 15px;">
+            Night time surcharge applied (7:00 PM to 7:00 AM): Your price has been increased by 25%.
+        </div>
+
+        <button type="submit" class="book-btn">BOOK NOW</button>
+    </form>
+</div>
+
+<!-- Success Thank You Popup Modal -->
+<div id="successModal" class="modal">
+    <div class="modal-content" style="text-align: center;">
+        <h2 style="color: #28a745; margin-bottom: 15px;">THANK YOU!</h2>
+        <p style="font-size: 15px; color: #495057; line-height: 1.5; margin-bottom: 25px;">
+            Your booking request has been successfully sent! We have received your details via email and WhatsApp. Our driver will be in touch with you shortly.
+        </p>
+        <button type="button" class="submit-feedback-btn" onclick="closeSuccessModal()">OK</button>
+    </div>
+</div>
+
+<!-- Customer Feedback Section -->
+<div id="feedback" class="feedback-section">
+    <h2>Customer Feedback</h2>
+    
+    <!-- Feedback Form -->
+    <div class="feedback-form">
+        <h3>Leave a Review</h3>
+        
+        <!-- Interactive 5-Star Rating -->
+        <div class="star-rating" id="starRating">
+            <span class="star" data-value="1">&#9733;</span>
+            <span class="star" data-value="2">&#9733;</span>
+            <span class="star" data-value="3">&#9733;</span>
+            <span class="star" data-value="4">&#9733;</span>
+            <span class="star" data-value="5">&#9733;</span>
+        </div>
+        <input type="hidden" id="selectedRating" value="0">
+
+        <input type="text" id="feedbackName" placeholder="Your Name" required>
+        <textarea id="feedbackComment" placeholder="Write your comments here..." rows="4" required></textarea>
+        
+        <button type="button" class="submit-feedback-btn" onclick="submitFeedback()">Submit Feedback</button>
+    </div>
+
+    <!-- Display Reviews List -->
+    <div class="reviews-container" id="reviewsContainer">
+        <h3>What Our Customers Say</h3>
+        <div id="reviewsList">
+            <!-- Dynamic feedback cards will appear here -->
+        </div>
+    </div>
+</div>
+
+<!-- Vehicle Image Gallery -->
+<div class="gallery">
+    <img src="image/CT1.png" onclick="openLightbox(this.src)" alt="Vehicle 1">
+    <img src="image/CT2.png" onclick="openLightbox(this.src)" alt="Vehicle 2">
+</div>
+
+<!-- Image Lightbox Modal -->
+<div id="myLightbox" class="lightbox" onclick="closeLightbox()">
+    <span class="close">&times;</span>
+    <img class="lightbox-content" id="fullImage">
+</div>
+
+<!-- Contact Details Modal -->
+<div id="contactModal" class="modal">
+    <div class="modal-content">
+        <span class="close-btn" onclick="closeContactModal()">&times;</span>
+        <h2>Contact Us</h2>
+        
+        <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 20px;">
+            <!-- Call Button -->
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8f9fa; padding: 12px; border-radius: 10px; border: 1px solid #e9ecef;">
+                <div>
+                    <strong>Phone:</strong><br>
+                    <span style="font-size: 14px; color: #495057;">+94 78 116 0919</span>
+                </div>
+                <a href="tel:+94781160919" style="background: #28a745; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">Call Now</a>
+            </div>
+
+            <!-- WhatsApp Button -->
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8f9fa; padding: 12px; border-radius: 10px; border: 1px solid #e9ecef;">
+                <div>
+                    <strong>WhatsApp:</strong><br>
+                    <span style="font-size: 14px; color: #495057;">+94 78 116 0919</span>
+                </div>
+                <a href="https://wa.me/94781160919" target="_blank" style="background: #25d366; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">Chat</a>
+            </div>
+
+            <!-- Email Button -->
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8f9fa; padding: 12px; border-radius: 10px; border: 1px solid #e9ecef;">
+                <div>
+                    <strong>Email:</strong><br>
+                    <span style="font-size: 13px; color: #495057; word-break: break-all;">cheaptaxiiparis@gmail.com</span>
+                </div>
+                <a href="mailto:cheaptaxiiparis@gmail.com" style="background: #007bff; color: white; padding: 8px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px;">Send Email</a>
+            </div>
+
+            <!-- Address -->
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 10px; border: 1px solid #e9ecef;">
+                <strong>Address:</strong><br>
+                <span style="font-size: 14px; color: #495057;">Paris, France</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FAQs Modal -->
+<div id="faqModal" class="modal">
+    <div class="modal-content faq-content">
+        <span class="close-btn" onclick="closeFaqModal()">&times;</span>
+        <h2>Frequently Asked Questions</h2>
+        
+        <div class="faq-item">
+            <h3>1. Should I book in advance?</h3>
+            <p>Our service is an on-demand service, therefore prior reservation will assure you a vehicle at arrival or departure. Highly recommended in order to avoid hassle, stress after a long journey.</p>
+        </div>
+
+        <div class="faq-item">
+            <h3>2. Where do you pick-up from and where do you transport to?</h3>
+            <p>From Roissy Charles de Gaulle, Orly, Beauvais, Le Bourget airports or your hotels to train stations, from your hotels/airport to other tourist destinations such as Disneyland, Mont St. Michel, Lourdes, Giverny, Normandie etc. Any destination can be visited upon your request. Please check for prices at our rates page and reserve at our reservation page.</p>
+        </div>
+
+        <div class="faq-item">
+            <h3>3. How can I contact you when I am at the airport?</h3>
+            <p>You can call us on +94 78 116 0919</p>
+        </div>
+
+        <div class="faq-item">
+            <h3>4. My flight is delayed what do I do?</h3>
+            <p>Do not panic! If your flight is delayed, please contact our office upon landing on +94 78 116 0919. If you missed the shuttle scheduled for you, another one will be sent shortly. In most cases the chauffeur would be ideally waiting for you.</p>
+        </div>
+
+        <div class="faq-item">
+            <h3>5. How can I make payment / tips?</h3>
+            <p>You can pay the chauffeur on drop-off, an advance is not required. Chauffeur may be tipped if satisfied with service. This is not obligatory.</p>
+        </div>
+
+        <div class="faq-item">
+            <h3>6. What services do you offer for children?</h3>
+            <p>Mineral water is offered free of charge. For safety and comfort, we provide you booster seats for children and baby seats free of charge.</p>
+        </div>
+
+        <div class="faq-item">
+            <h3>7. Are the passengers insured?</h3>
+            <p>Yes, please note all passengers are insured.</p>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
